@@ -1,115 +1,88 @@
 <?php
-
 require 'connect.php';
 
-<<<<<<< HEAD
-
-
-
-=======
->>>>>>> c12cdb2114a0b4a41337342ed9304286ec749fca
-$id=filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
-if($id === false || $id<1){
-	header('Location: index.php');
-	exit;
-<<<<<<< HEAD
-	}
-
-	$stmt=$pdo->prepare('SELECT CourseName,Credits FROM  exam_courses WHERE CourseId=?');
-	$stmt->execute([$id]);
-	$courses=$stmt->fetch();
-
-	if(!$courses){
-		exit("No courses found");
-	}
-	$cname=$courses['CourseName'];
-	$credit=$courses['Credits'];
-	$error='';
-
-
-	if($_SERVER['REQUEST_METHOD']==='POST'){
-		$cname=trim($_POST['cname'] ?? '');
-		$credit=trim($_POST['credit'] ?? '');
-		if($cname === '' || mb_strlen($cname)>100){
-			$error="letter shoudl start form 1 to 100";
-		}elseif(!is_numeric($credit) || $credit<1){
-			$error="credit shoudl be numbers only";
-		}else{
-			$stmt=$pdo->prepare('UPDATE exam_courses SET CourseName=?,Credits=? WHERE CourseId=?');
-			$stmt->execute([$cname,$credit,$id]);
-			header("Location: index.php");
-			exit;
-		}
-	}
-=======
+$id=filter_var($_GET['id'] ?? '' ,FILTER_VALIDATE_INT);
+if($id === false){
+    header("Location: index.php");
+    exit;
 }
 
-$stmt=$pdo->prepare('SELECT ProductID ,ProductName ,Price FROM Products WHERE ProductID=?');
-	$stmt->execute([$id]);
-	$product=$stmt->fetch();
-	if(!$product){
-		exit('no products found');
-	}
-	$name=$product['ProductName'];
-	$price=$product['Price'];
-	$error='';
+$categories = $pdo->query('SELECT categoryID, category_name FROM categories ORDER BY category_name')
+    ->fetchAll(PDO::FETCH_ASSOC);
 
-if($_SERVER['REQUEST_METHOD']==='POST'){
-	$name=trim($_POST['productName'] ?? '');
-	$price=trim($_POST['price'] ?? '');
-
-if($name === '' || mb_strlen($name) > 100){
-	$error='letters must more than 1 and less than 100';
-}elseif(!is_numeric($price) || $price < 0){
-	$error='price should not be less than 0 ';
-}else{
-$stmt=$pdo->prepare('UPDATE Products SET ProductName=? ,Price=? WHERE ProductID =?  ');
-$stmt->execute([$name,$price,$id]);
-header('Location: index.php');
-exit;
+$stmt = $pdo->prepare('SELECT title, author_name,pages,categoryID FROM books WHERE bookID= :bookid ');
+$stmt->bindValue(':bookid',$id,PDO::PARAM_INT);
+$stmt->execute();
+$books=$stmt->fetch(PDO::FETCH_ASSOC);
+if(!$books){
+    exit("no such book");
 }
+$title = $books['title'];
+$author = $books['author_name'];
+$categoryid = $books['categoryID'];
+$pages = $books['pages'];
+$error = '';
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $title = trim($_POST['title'] ?? '');
+    $author = trim($_POST['author'] ?? '');
+    $categoryid = filter_var($_POST['categoryID'] ?? '', FILTER_VALIDATE_INT);
+    $pages = filter_var($_POST['pages'] ?? '', FILTER_VALIDATE_INT);
+
+    if ($title === '' || mb_strlen($title) > 100) {
+        $error = 'invalid title';
+    } elseif ($author === '' || mb_strlen($author) > 100) {
+        $error = 'invalid author';
+    } elseif (!$pages || $pages <= 0) {
+        $error = 'invalid page';
+    } elseif (!$categoryid || $categoryid <= 0) {
+        $error = 'invalid categoryid';
+    } else {
+        $stmt = $pdo->prepare('
+            UPDATE books SET title= :title , author_name= :author , pages= :pages , categoryID = :categoryid WHERE bookID= :id
+        ');
+        $stmt->bindValue(':title', $title, PDO::PARAM_STR);
+        $stmt->bindValue(':author', $author, PDO::PARAM_STR);
+        $stmt->bindValue(':pages', $pages, PDO::PARAM_INT);
+        $stmt->bindValue(':categoryid', $categoryid, PDO::PARAM_INT);
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+
+        header('Location: index.php');
+        exit;
+    }
 }
-
->>>>>>> c12cdb2114a0b4a41337342ed9304286ec749fca
 ?>
-
 <!DOCTYPE html>
 <html>
 <head>
-<<<<<<< HEAD
-<title>Edit Courses</title>
+  <title>Page Title</title>
 </head>
 <body>
-<h1>Course</h1>
-<a href="tasks.php">tasks</a>
+<?php if ($error !== ''): ?>
+  <p><?= htmlspecialchars($error) ?></p>
+<?php endif; ?>
 
 <form method="post">
-  <label for="cname">Course name:</label><br>
-  <input type="text" id="cname" name="cname" value="<?=htmlspecialchars($cname)?>"><br>
-  <label for="credit">Credits:</label><br>
-  <input type="number" id="credit" name="credit" value="<?=htmlspecialchars($credit)?>">
-  <button>Submit</button>
-</form>
+  <label for="title">Title:</label><br>
+  <input type="text" id="title" name="title" value="<?= htmlspecialchars($title) ?>"><br>
 
-=======
-<title>Page Title</title>
-</head>
-<body>
+  <label for="author">Author:</label><br>
+  <input type="text" id="author" name="author" value="<?= htmlspecialchars($author) ?>"><br><br>
 
-<?php
-if($error){
-	echo htmlspecialchars($error);
-}
-?>
-<form method="post">
-  <label> Product name:</label><br>
-  <input type="text" name="productName" value="<?=htmlspecialchars($name)?>"><br>
-  <label> Price:</label><br>
-  <input type="text" id="price" name="price" value="<?=htmlspecialchars($price)?>">
-  <button>Submit</button>
+  <label for="pages">Pages:</label><br>
+  <input type="number" id="pages" name="pages" min="1" value="<?= htmlspecialchars($pages) ?>"><br><br>
+
+  <label for="categoryid">Category:</label><br>
+  <select name="categoryID" id="categoryid" required>
+    <option value="">Select</option>
+    <?php foreach ($categories as $c): ?>
+<option value="<?= (int) $c['categoryID'] ?>" <?= ((int) $c['categoryID'] === (int) $categoryid) ? 'selected' : '' ?>>
+        <?= htmlspecialchars((string) $c['category_name']) ?>
+      </option>    <?php endforeach; ?>
+  </select><br><br>
+
+  <button type="submit">add</button>
 </form>
-<p><a href="index.php">Products</a></p>
->>>>>>> c12cdb2114a0b4a41337342ed9304286ec749fca
 </body>
 </html>

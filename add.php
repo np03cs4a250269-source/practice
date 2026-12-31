@@ -1,50 +1,74 @@
 <?php
 require 'connect.php';
 
+$categories = $pdo->query('SELECT categoryID, category_name FROM categories ORDER BY category_name')
+    ->fetchAll(PDO::FETCH_ASSOC);
 
-$name='';
-$price='';
-$error='';
+$title = '';
+$author = '';
+$categoryid = '';
+$pages = '';
+$error = '';
 
-if($_SERVER['REQUEST_METHOD']==='POST'){
-	$name=trim($_POST['productName'] ?? '');
-	$price=trim($_POST['price'] ?? '');
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $title = trim($_POST['title'] ?? '');
+    $author = trim($_POST['author'] ?? '');
+    $categoryid = filter_var($_POST['categoryID'] ?? '', FILTER_VALIDATE_INT);
+    $pages = filter_var($_POST['pages'] ?? '', FILTER_VALIDATE_INT);
 
-	if($name === '' || mb_strlen($name) > 100){
-	$error='letters must more than 1 and less than 100';
-}elseif(!is_numeric($price) || $price < 0){
-	$error='price should not be less than 0 ';
-}else{
-$stmt=$pdo->prepare('INSERT INTO Products (ProductName,Price) VALUES (?,?) ');
-$stmt->execute([$name,$price]);
-header('Location: index.php');
-exit;
+    if ($title === '' || mb_strlen($title) > 100) {
+        $error = 'invalid title';
+    } elseif ($author === '' || mb_strlen($author) > 100) {
+        $error = 'invalid author';
+    } elseif (!$pages || $pages <= 0) {
+        $error = 'invalid page';
+    } elseif (!$categoryid || $categoryid <= 0) {
+        $error = 'invalid categoryid';
+    } else {
+        $stmt = $pdo->prepare('
+            INSERT INTO books (title, author_name, pages, categoryID)
+            VALUES (:title, :author, :pages, :categoryid)
+        ');
+        $stmt->bindValue(':title', $title, PDO::PARAM_STR);
+        $stmt->bindValue(':author', $author, PDO::PARAM_STR);
+        $stmt->bindValue(':pages', $pages, PDO::PARAM_INT);
+        $stmt->bindValue(':categoryid', $categoryid, PDO::PARAM_INT);
+        $stmt->execute();
 
+        header('Location: index.php');
+        exit;
+    }
 }
-}
-
-
-
 ?>
 <!DOCTYPE html>
 <html>
 <head>
-<title>Page Title</title>
+  <title>Page Title</title>
 </head>
 <body>
+<?php if ($error !== ''): ?>
+  <p><?= htmlspecialchars($error) ?></p>
+<?php endif; ?>
 
-<?php
-if($error){
-	echo htmlspecialchars($error);
-}
-?>
 <form method="post">
-  <label> Product name:</label><br>
-  <input type="text" name="productName" value="<?=htmlspecialchars($name)?>"><br>
-  <label> Price:</label><br>
-  <input type="text" id="price" name="price" value="<?=htmlspecialchars($price)?>">
-  <button>Add</button>
+  <label for="title">Title:</label><br>
+  <input type="text" id="title" name="title" required><br>
+
+  <label for="author">Author:</label><br>
+  <input type="text" id="author" name="author" required><br><br>
+
+  <label for="pages">Pages:</label><br>
+  <input type="number" id="pages" name="pages" min="1" required><br><br>
+
+  <label for="categoryid">Category:</label><br>
+  <select name="categoryID" id="categoryid" required>
+    <option value="">Select</option>
+    <?php foreach ($categories as $c): ?>
+      <option value="<?= (int) $c['categoryID'] ?>"><?= htmlspecialchars((string) $c['category_name']) ?></option>
+    <?php endforeach; ?>
+  </select><br><br>
+
+  <button type="submit">add</button>
 </form>
-<p><a href="index.php">Products</a></p>
 </body>
 </html>

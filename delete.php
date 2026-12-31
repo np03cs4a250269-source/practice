@@ -1,82 +1,43 @@
 <?php
-
 require 'connect.php';
 
-<<<<<<< HEAD
-
-=======
->>>>>>> c12cdb2114a0b4a41337342ed9304286ec749fca
-$id=filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
-if($id === false || $id<1){
-	header('Location: index.php');
-	exit;
-<<<<<<< HEAD
-	}
-
-
-	if($_SERVER['REQUEST_METHOD']==='POST'){
-
-			$stmt=$pdo->prepare('DELETE FROM exam_courses WHERE CourseId=?');
-			$stmt->execute([$id]);
-			header("Location: index.php");
-			exit;
-		}
-=======
-}
-
-	$error='';
-
-	
-
-if($_SERVER['REQUEST_METHOD']==='POST'){
-
-try {
-	$stmt=$pdo->prepare('DELETE FROM Products WHERE ProductID=?');
-$stmt->execute([$id]);
-header('Location: index.php');
-exit;
-} catch (PDOException $e) {
-	$error='Cannot delete this product (it may be in an order).';
+$id=filter_var($_GET['id'] ?? '' ,FILTER_VALIDATE_INT);
+if($id === false){
+    header("Location: index.php");
+    exit;
 }
 
 
-}
+$error = '';
 
->>>>>>> c12cdb2114a0b4a41337342ed9304286ec749fca
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $stmt = $pdo->prepare('
+            UPDATE books SET title= :title , author_name= :author , pages= :pages , categoryID = :categoryid WHERE bookID= :id
+        ');
+        $stmt->bindValue(':title', $title, PDO::PARAM_STR);
+        $stmt->bindValue(':author', $author, PDO::PARAM_STR);
+        $stmt->bindValue(':pages', $pages, PDO::PARAM_INT);
+        $stmt->bindValue(':categoryid', $categoryid, PDO::PARAM_INT);
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+
+        header('Location: index.php');
+        exit;
+    
+}
 ?>
-
 <!DOCTYPE html>
 <html>
 <head>
-<<<<<<< HEAD
-<title>Courses</title>
+  <title>Page Title</title>
 </head>
 <body>
-<h1>Delete Course</h1>
-<a href="tasks.php">tasks</a>
+  <label for="author">Author:</label><br>
+  <input type="text" id="author" name="author" value="<?= htmlspecialchars($author) ?>"><br><br>
 
-<p>Are you sure u want to delete this</p>
-<form method="post">
-  <button>yes</button>
-  <p><a href="index.php">Cancel</a></p>
+  <label for="pages">Pages:</label><br>
+  <input type="number" id="pages" name="pages" min="1" value="<?= htmlspecialchars($pages) ?>"><br><br>  
+  <button type="submit">add</button>
 </form>
-
-=======
-<title>Page Title</title>
-</head>
-<body>
-
-<?php
-if($error){
-	echo htmlspecialchars($error);
-}
-?>
-
-<p>Do u really wnt to delete this</p>
-<form method="post">
-  <button>Yes</button>
-  <p><a href="index.php">Cancel</a></p>
-</form>
->>>>>>> c12cdb2114a0b4a41337342ed9304286ec749fca
 </body>
 </html>
